@@ -5,3 +5,7 @@
 switch-source.json
 switch-audit.log
 clients-private.csv
+
+# Public keys are not secret and belong in the repo
+!keys/hub-switch-public.pem
+!keys/hub-switch-recovery-public.pem
