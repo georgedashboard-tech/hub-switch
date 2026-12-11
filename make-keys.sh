@@ -8,18 +8,32 @@ set -euo pipefail
 KEY_DIR="${GEORGE_HUB_KEY_DIR:-$HOME/.george-hub-keys}"
 fail() { echo "STOP: $*" >&2; exit 1; }
 
-[ -e "$KEY_DIR/hub-switch-private.pem" ] && fail "a main key already exists in $KEY_DIR. Nothing changed."
-[ -e "$KEY_DIR/hub-switch-recovery-private.pem" ] && fail "a recovery key already exists in $KEY_DIR. Nothing changed."
+[ -d "$KEY_DIR" ] && find "$KEY_DIR" -name '*.pem' -size 0 -delete 2>/dev/null || true
+[ -s "$KEY_DIR/hub-switch-private.pem" ] && fail "a main key already exists in $KEY_DIR. Nothing changed."
+[ -s "$KEY_DIR/hub-switch-recovery-private.pem" ] && fail "a recovery key already exists in $KEY_DIR. Nothing changed."
 mkdir -p "$KEY_DIR" && chmod 700 "$KEY_DIR"
 umask 077
 
 make_one() {   # make_one <name> <label>
   echo
-  echo "== $2: choose its passphrase (asked twice) =="
-  openssl ecparam -name prime256v1 -genkey -noout | openssl ec -aes256 -out "$KEY_DIR/$1-private.pem"
-  echo "== $2: type the same passphrase once more to write the public half =="
-  openssl ec -in "$KEY_DIR/$1-private.pem" -pubout -out "$KEY_DIR/$1-public.pem"
+  echo "== $2: choose its passphrase =="
+  echo "(Nothing shows on screen while you type. That is normal.)"
+  local P1 P2
+  while true; do
+    read -r -s -p "Passphrase (at least 8 characters): " P1; echo
+    read -r -s -p "Same passphrase again: " P2; echo
+    if [ "$P1" != "$P2" ]; then echo "The two did not match. Try again."; continue; fi
+    if [ "${#P1}" -lt 8 ]; then echo "Too short. Use at least 8 characters."; continue; fi
+    break
+  done
+  HUB_KEY_PASS="$P1" openssl ecparam -name prime256v1 -genkey -noout \
+    | HUB_KEY_PASS="$P1" openssl ec -aes256 -passout env:HUB_KEY_PASS -out "$KEY_DIR/$1-private.pem" 2>/dev/null \
+    || { rm -f "$KEY_DIR/$1-private.pem"; fail "could not write the $2 private key"; }
+  HUB_KEY_PASS="$P1" openssl ec -in "$KEY_DIR/$1-private.pem" -passin env:HUB_KEY_PASS -pubout -out "$KEY_DIR/$1-public.pem" 2>/dev/null \
+    || { rm -f "$KEY_DIR/$1-private.pem" "$KEY_DIR/$1-public.pem"; fail "could not write the $2 public key"; }
+  unset P1 P2
   chmod 600 "$KEY_DIR/$1-private.pem"; chmod 644 "$KEY_DIR/$1-public.pem"
+  echo "$2: done."
 }
 make_one hub-switch "Main key (hub-1)"
 make_one hub-switch-recovery "Recovery key (hub-r)"
