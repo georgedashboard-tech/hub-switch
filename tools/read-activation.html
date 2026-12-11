@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>قراءة كود تفعيل George Hub</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; line-height: 1.6; }
+  textarea, input, select { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; margin: 4px 0 12px; }
+  textarea { height: 90px; direction: ltr; }
+  pre { background: #f3f3f3; padding: 12px; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-all; }
+  .bad { color: #b00020; } .ok { color: #0a7a2f; }
+  button { font: inherit; padding: 8px 16px; }
+</style>
+</head>
+<body>
+<h1>قراءة كود تفعيل George Hub</h1>
+<p>الصفحة دي بتشتغل على جهازك من غير نت، ومفيهاش أي سر. الصق الكود اللي العميل بعته (بيبدأ بـ <code>GHA1.</code>).</p>
+
+<label>كود التفعيل</label>
+<textarea id="code"></textarea>
+<label>الباقة (plan)</label>
+<input id="plan" placeholder="basic أو pro">
+<label>تاريخ انتهاء الترخيص (expires)</label>
+<input id="expires" type="date">
+<label>أيام سماح بعد الانتهاء (grace_days)</label>
+<input id="grace" type="number" min="0" value="7">
+<button id="go">اقرا الكود</button>
+
+<div id="result"></div>
+
+<script>
+function fromB64url(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+  var bin = atob(s), out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+document.getElementById('go').onclick = async function () {
+  var out = document.getElementById('result');
+  try {
+    var parts = document.getElementById('code').value.trim().split('.');
+    if (parts.length !== 3 || parts[0] !== 'GHA1') throw new Error('ده مش كود تفعيل George Hub');
+    var bytes = fromB64url(parts[1]), sig = fromB64url(parts[2]);
+    var body = JSON.parse(new TextDecoder().decode(bytes));
+    var spki = fromB64url(body.pub);
+    var key = await crypto.subtle.importKey('spki', spki, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, bytes)) throw new Error('التوقيع مش سليم: الكود اتعدّل أو اتنسخ غلط');
+    var h = hex(await crypto.subtle.digest('SHA-256', spki));
+    var id = 'D-' + h.slice(0, 4) + '-' + h.slice(4, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16);
+    if (id !== body.device) throw new Error('بصمة الجهاز مش مطابقة لمفتاحه');
+    var row = { lic: body.lic, client: body.client, device: body.device, status: 'active', until: '',
+                plan: document.getElementById('plan').value.trim(), features: [],
+                expires: document.getElementById('expires').value, grace_days: Number(document.getElementById('grace').value || 0), message: '' };
+    out.innerHTML = '<p class="ok">الكود سليم. الجهاز: ' + esc(body.platform) + '، نسخة ' + esc(body.build) + '، اتعمل ' + esc(body.at) + '.</p>' +
+      '<p>انسخ السطر ده جوه <code>licenses</code> في <code>switch-source.json</code>، وزوّد <code>seq</code>، ووقّع.</p>' +
+      '<pre>' + esc(JSON.stringify(row, null, 2)) + '</pre>' +
+      '<p>لو العميل ده بيغيّر جهاز: خلّي سطر الجهاز القديم <code>"status": "stopped"</code> في نفس التوقيع.</p>';
+  } catch (e) {
+    out.innerHTML = '<p class="bad">' + esc(e.message || e) + '</p>';
+  }
+};
+</script>
+</body>
+</html>

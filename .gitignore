@@ -1,0 +1,7 @@
+# Never upload these to hub-switch (the repo is public)
+*.pem
+*.key
+*.dmg
+switch-source.json
+switch-audit.log
+clients-private.csv

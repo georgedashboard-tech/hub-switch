@@ -1,0 +1,21 @@
+{
+  "format": "george-hub-switch",
+  "schema": 1,
+  "app": "george-hub",
+  "seq": 1,
+  "issued_at": "2026-12-11T00:00:00Z",
+  "global": { "status": "active", "until": "", "message": "", "grace_days": 7, "warn_days": 7 },
+  "updates": {
+    "android": { "latest": 215, "min": 215, "url": "", "sha256": "", "notes": "" },
+    "windows": { "latest": 215, "min": 215, "url": "", "sha256": "", "notes": "" },
+    "mac":     { "latest": 215, "min": 215, "url": "", "sha256": "", "notes": "" },
+    "ios":     { "latest": 215, "min": 215, "url": "", "sha256": "", "notes": "" }
+  },
+  "plans": {
+    "basic": ["drive"],
+    "pro":   ["drive", "gmail"]
+  },
+  "clients": {},
+  "licenses": [],
+  "revoke_keys": []
+}
