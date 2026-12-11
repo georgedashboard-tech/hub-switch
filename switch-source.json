@@ -1,0 +1,75 @@
+{
+  "format": "george-hub-switch",
+  "schema": 1,
+  "app": "george-hub",
+  "seq": 4,
+  "issued_at": "2026-12-11T13:28:13Z",
+  "global": {
+    "status": "active",
+    "until": "",
+    "message": "",
+    "grace_days": 7,
+    "warn_days": 7
+  },
+  "updates": {
+    "android": {
+      "latest": 215,
+      "min": 215,
+      "url": "",
+      "sha256": "",
+      "notes": ""
+    },
+    "windows": {
+      "latest": 215,
+      "min": 215,
+      "url": "",
+      "sha256": "",
+      "notes": ""
+    },
+    "mac": {
+      "latest": 215,
+      "min": 215,
+      "url": "",
+      "sha256": "",
+      "notes": ""
+    },
+    "ios": {
+      "latest": 215,
+      "min": 215,
+      "url": "",
+      "sha256": "",
+      "notes": ""
+    }
+  },
+  "plans": {
+    "basic": [
+      "drive"
+    ],
+    "pro": [
+      "drive",
+      "gmail"
+    ]
+  },
+  "clients": {
+    "H-000000": {
+      "status": "active",
+      "until": "",
+      "message": ""
+    }
+  },
+  "licenses": [
+    {
+      "lic": "H000000",
+      "client": "H-000000",
+      "device": "D-347f-794c-9beb-d42d",
+      "status": "active",
+      "until": "",
+      "plan": "basic",
+      "features": [],
+      "expires": "",
+      "grace_days": 7,
+      "message": ""
+    }
+  ],
+  "revoke_keys": []
+}
